@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#6a5cff">
+<title>Grade 4 Math Adventure</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  :root{
+    --bg1:#7b6cff; --bg2:#ff8fd0; --bg3:#59d6ff;
+    --card:#ffffff; --ink:#2a2350; --muted:#8a83b8;
+    --good:#25c26e; --good-d:#199a55; --bad:#ff6b6b;
+    --star:#ffce3a; --accent:#6a5cff; --accent2:#ff5ea8;
+    --shadow:0 10px 0 rgba(0,0,0,.10), 0 18px 40px rgba(40,20,90,.25);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none;}
+  html,body{margin:0; height:100%; overflow:hidden; touch-action:manipulation;}
+  body{
+    font-family:'Comic Sans MS','Chalkboard SE','Segoe UI Rounded',system-ui,-apple-system,sans-serif;
+    color:var(--ink);
+    background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg3));
+    background-attachment:fixed;
+    display:flex; align-items:center; justify-content:center;
+    height:100dvh; overflow:hidden;
+  }
+  #app{width:100%; height:100dvh; max-width:1100px; position:relative; display:flex; align-items:center; justify-content:center;}
+  .screen{position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; padding:18px; gap:16px; animation:pop .35s ease both;}
+  .screen.on{display:flex;}
+  @keyframes pop{from{opacity:0; transform:scale(.94)} to{opacity:1; transform:scale(1)}}
+
+  .card{background:var(--card); border-radius:34px; box-shadow:var(--shadow); padding:26px; width:100%; max-width:760px;}
+  h1{font-size:clamp(30px,7vw,58px); margin:0; text-align:center; line-height:1.05;}
+  .sub{color:var(--muted); text-align:center; font-size:clamp(15px,3.4vw,22px); margin:6px 0 0;}
+
+  .btn{border:none; border-radius:24px; padding:20px 22px; font:inherit; font-weight:bold; font-size:clamp(20px,4.6vw,28px);
+       color:#fff; background:linear-gradient(180deg,#7a6bff,#6a5cff); box-shadow:0 8px 0 #4d3fd6, 0 12px 22px rgba(70,50,180,.35);
+       cursor:pointer; transition:transform .06s, box-shadow .06s; width:100%; display:flex; align-items:center; justify-content:center; gap:12px;}
+  .btn:active{transform:translateY(6px); box-shadow:0 2px 0 #4d3fd6, 0 4px 10px rgba(70,50,180,.35);}
+  .btn.pink{background:linear-gradient(180deg,#ff77bd,#ff5ea8); box-shadow:0 8px 0 #d63e86, 0 12px 22px rgba(220,60,130,.35);}
+  .btn.green{background:linear-gradient(180deg,#3fd67e,#25c26e); box-shadow:0 8px 0 #199a55, 0 12px 22px rgba(20,150,90,.35);}
+  .btn.sun{background:linear-gradient(180deg,#ffd85a,#ffbe2e); color:#5a4200; box-shadow:0 8px 0 #d99a12, 0 12px 22px rgba(210,150,20,.3);}
+  .btn.fire{background:linear-gradient(180deg,#ff9d4d,#ff6a3d); box-shadow:0 8px 0 #d64a1e, 0 12px 22px rgba(220,80,30,.35);}
+  .btn.ghost{background:#f0eefc; color:var(--accent); box-shadow:0 6px 0 #d9d3f5;}
+  .btn.small{padding:12px 16px; font-size:clamp(15px,3.2vw,19px); border-radius:18px; width:auto;}
+
+  .row{display:flex; gap:14px; width:100%;}
+  .menu{display:flex; flex-direction:column; gap:16px; width:100%; max-width:420px;}
+
+  .mascot{font-size:clamp(56px,15vw,96px); filter:drop-shadow(0 8px 10px rgba(0,0,0,.15)); animation:bob 2.6s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)} 50%{transform:translateY(-12px) rotate(2deg)}}
+
+  /* HUD */
+  #hud{position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:14px 16px; gap:10px; z-index:5;}
+  .chip{background:rgba(255,255,255,.92); border-radius:999px; padding:8px 16px; font-weight:bold; font-size:clamp(16px,3.6vw,22px); box-shadow:0 6px 14px rgba(40,20,90,.2); display:flex; align-items:center; gap:8px;}
+  .chip.small{padding:7px 12px; font-size:16px;}
+  #hud .btn.small{box-shadow:0 5px 0 #d9d3f5;}
+  #chud{position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:14px 16px; gap:10px; z-index:5;}
+  #chud .btn.small{box-shadow:0 5px 0 #d9d3f5;}
+  .tbar{position:absolute; top:62px; left:16px; right:16px; height:16px; background:rgba(255,255,255,.55); border-radius:999px; overflow:hidden; z-index:5; box-shadow:inset 0 2px 4px rgba(0,0,0,.12);}
+  .tbar-fill{height:100%; width:100%; background:var(--good); border-radius:999px; transition:width .1s linear, background .3s;}
+
+  /* Quiz */
+  .prob{font-size:clamp(52px,14vw,110px); font-weight:bold; text-align:center; letter-spacing:2px; margin:6px 0;}
+  .prob .q{color:var(--accent2);}
+  .choices{display:grid; grid-template-columns:1fr 1fr; gap:14px; width:100%;}
+  .choice{border:none; border-radius:26px; padding:26px 10px; font:inherit; font-weight:bold; font-size:clamp(30px,8vw,52px);
+          background:#fff; color:var(--ink); box-shadow:0 8px 0 #e6e2fb, 0 10px 20px rgba(40,20,90,.12); cursor:pointer; transition:transform .06s, box-shadow .06s;}
+  .choice:active{transform:translateY(5px); box-shadow:0 3px 0 #e6e2fb;}
+  .choice.right{background:linear-gradient(180deg,#4fe08f,#25c26e); color:#fff; box-shadow:0 8px 0 #199a55; animation:rightpulse .4s;}
+  .choice.wrong{background:linear-gradient(180deg,#ff8f8f,#ff6b6b); color:#fff; box-shadow:0 8px 0 #d64b4b; animation:shake .4s;}
+  .choice.dim{opacity:.45;}
+  @keyframes rightpulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+
+  .say{min-height:32px; text-align:center; font-size:clamp(18px,4.2vw,26px); font-weight:bold; color:var(--accent);}
+  .streakbar{display:flex; gap:6px; justify-content:center; margin-top:4px; flex-wrap:wrap;}
+  .pip{width:16px; height:16px; border-radius:50%; background:#e6e2fb;}
+  .pip.on{background:var(--star); box-shadow:0 0 8px var(--star);}
+
+  /* Array visual */
+  .array{display:flex; flex-direction:column; gap:8px; align-items:center; margin:6px 0;}
+  .arow{display:flex; gap:8px;}
+  .dot{width:clamp(16px,4.5vw,30px); height:clamp(16px,4.5vw,30px); border-radius:50%; background:var(--accent2); box-shadow:0 3px 0 rgba(0,0,0,.12); animation:dotin .3s both;}
+  .dot.alt{background:var(--accent);}
+  @keyframes dotin{from{transform:scale(0)}to{transform:scale(1)}}
+  .addline{font-size:clamp(18px,4.5vw,28px); font-weight:bold; text-align:center; color:var(--muted); word-break:break-word;}
+
+  /* Learn table picker */
+  .grid10{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; width:100%; max-width:520px;}
+  .tbtn{border:none; border-radius:20px; padding:18px 6px; font:inherit; font-weight:bold; font-size:clamp(22px,6vw,34px);
+        background:linear-gradient(180deg,#8f82ff,#6a5cff); color:#fff; box-shadow:0 6px 0 #4d3fd6; cursor:pointer;}
+  .tbtn:active{transform:translateY(4px); box-shadow:0 2px 0 #4d3fd6;}
+
+  /* stickers */
+  .stickers{display:grid; grid-template-columns:repeat(6,1fr); gap:10px; width:100%; max-width:560px;}
+  .sticker{aspect-ratio:1; border-radius:20px; background:#f2effc; display:flex; align-items:center; justify-content:center; font-size:clamp(26px,7vw,42px); box-shadow:inset 0 0 0 3px #e6e2fb;}
+  .sticker.locked{filter:grayscale(1) opacity(.28);}
+  .sticker.new{animation:stpop .6s; box-shadow:0 0 0 4px var(--star), 0 0 22px var(--star);}
+  @keyframes stpop{0%{transform:scale(0) rotate(-30deg)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+  /* parent grid */
+  .mgrid{display:grid; grid-template-columns:repeat(13,1fr); gap:2px; width:100%; max-width:520px; margin:0 auto;}
+  .mcell{aspect-ratio:1; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:clamp(9px,2vw,13px); color:#fff; font-weight:bold; background:#e6e2fb;}
+  .mcell.h{background:transparent; color:var(--muted);}
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0;}
+  .stat{background:#f7f5ff; border-radius:16px; padding:12px; text-align:center;}
+  .stat b{display:block; font-size:clamp(24px,6vw,34px); color:var(--accent);}
+  .stat span{color:var(--muted); font-size:14px;}
+  .legend{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; color:var(--muted); font-size:13px; margin-top:8px;}
+  .legend i{display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:4px;}
+  .nameEdit{display:flex; gap:10px; align-items:center; margin-top:16px;}
+  .nameEdit input{flex:1; font:inherit; font-size:18px; padding:12px 14px; border-radius:14px; border:3px solid #e6e2fb; color:var(--ink); background:#faf9ff; min-width:0;}
+  .nameEdit input:focus{outline:none; border-color:var(--accent);}
+
+  .close{position:absolute; top:14px; right:16px; z-index:6;}
+  canvas#fx{position:absolute; inset:0; pointer-events:none; z-index:20;}
+  .big{font-size:clamp(60px,20vw,140px); text-align:center;}
+  .hidden{display:none!important;}
+  .pinpad{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; max-width:320px; margin:0 auto; width:100%;}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="app">
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="chip">⭐ <span id="hudStars">0</span></div>
+    <div class="chip small">🔥 <span id="hudStreak">0</span></div>
+    <button class="btn small ghost" onclick="go('home')">🏠</button>
+  </div>
+
+  <!-- HOME -->
+  <div class="screen on" id="s-home">
+    <div class="mascot" id="homeMascot">🦊</div>
+    <h1 id="hello" onclick="askName()" style="cursor:pointer">Hi there!</h1>
+    <p class="sub" style="margin-top:-2px; font-size:14px; opacity:.8">(tap your name to change it)</p>
+    <p class="sub">Let's become a Times-Table Champion! 🏆</p>
+    <div class="menu">
+      <button class="btn green" onclick="startPlay()">▶️ Play & Earn Stars</button>
+      <button class="btn fire" onclick="startChallenge()">⏱️ Beat the Clock</button>
+      <button class="btn pink" onclick="go('learnPick')">🔍 Learn a Table</button>
+      <button class="btn sun" onclick="go('stickers')">🐾 My Sticker Zoo</button>
+      <button class="btn ghost small" style="align-self:center" onclick="parentGate()">🔒 Grown-Ups</button>
+    </div>
+  </div>
+
+  <!-- NAME / ONBOARDING -->
+  <div class="screen" id="s-name">
+    <div class="mascot">🦊</div>
+    <h1>What's your name?</h1>
+    <div class="card" style="max-width:440px">
+      <div class="nameEdit" style="flex-direction:column; align-items:stretch; gap:16px; margin-top:0">
+        <input id="nameInput2" type="text" maxlength="14" placeholder="Type your name" autocomplete="off" autocapitalize="words" style="text-align:center; font-size:26px">
+        <button class="btn green" onclick="saveNameOnboard()">Let's Go! ▶️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PLAY -->
+  <div class="screen" id="s-play">
+    <div class="card" style="max-width:640px">
+      <div class="prob" id="probText">3 <span class="q">×</span> 4</div>
+      <div id="hintBox" class="hidden"></div>
+      <div class="choices" id="choices"></div>
+      <div class="say" id="sayText">You've got this! 💪</div>
+      <div class="streakbar" id="pips"></div>
+    </div>
+    <button class="btn ghost small" id="hintBtn" onclick="toggleHint()">💡 Show me the picture</button>
+  </div>
+
+  <!-- TIME CHALLENGE -->
+  <div class="screen" id="s-challenge">
+    <div id="chud">
+      <div class="chip">⏱️ <span id="chTime">60</span></div>
+      <div class="chip small">✅ <span id="chScore">0</span></div>
+      <button class="btn small ghost" onclick="go('home')">🏠</button>
+    </div>
+    <div class="tbar"><div class="tbar-fill" id="chBar"></div></div>
+    <div class="card" style="max-width:640px">
+      <div class="prob" id="cProb"></div>
+      <div class="choices" id="cChoices"></div>
+      <div class="say" id="cSay"></div>
+    </div>
+  </div>
+
+  <!-- CHALLENGE DONE -->
+  <div class="screen" id="s-chdone">
+    <div class="big" id="chIcon">🏁</div>
+    <h1 id="chTitle">Time's Up!</h1>
+    <p class="sub" id="chMsg"></p>
+    <div class="menu">
+      <button class="btn fire" onclick="startChallenge()">⏱️ Play Again</button>
+      <button class="btn green" onclick="startPlay()">▶️ Practice Mode</button>
+      <button class="btn ghost" onclick="go('home')">🏠 Home</button>
+    </div>
+  </div>
+
+  <!-- LEARN PICK -->
+  <div class="screen" id="s-learnPick">
+    <button class="btn ghost small close" onclick="go('home')">✕</button>
+    <h1>Pick a Table 🔢</h1>
+    <p class="sub">Tap a number to see how it works</p>
+    <div class="grid10" id="tablePick"></div>
+  </div>
+
+  <!-- LEARN VIEW -->
+  <div class="screen" id="s-learn">
+    <button class="btn ghost small close" onclick="go('learnPick')">✕</button>
+    <div class="card" style="max-width:640px">
+      <div class="prob" id="learnProb"></div>
+      <div id="learnArray" class="array"></div>
+      <div class="addline" id="learnAdd"></div>
+    </div>
+    <div class="row" style="max-width:640px">
+      <button class="btn ghost" onclick="learnStep(-1)">⬅️ Back</button>
+      <button class="btn pink" onclick="learnStep(1)">Next ➡️</button>
+    </div>
+  </div>
+
+  <!-- STICKERS -->
+  <div class="screen" id="s-stickers">
+    <button class="btn ghost small close" onclick="go('home')">✕</button>
+    <h1>My Sticker Zoo 🐾</h1>
+    <p class="sub" id="stickerSub"></p>
+    <div class="stickers" id="stickerGrid"></div>
+  </div>
+
+  <!-- CELEBRATE -->
+  <div class="screen" id="s-celebrate">
+    <div class="big" id="celeIcon">🎉</div>
+    <h1 id="celeTitle">Amazing!</h1>
+    <p class="sub" id="celeMsg"></p>
+    <div class="menu">
+      <button class="btn green" onclick="startPlay()">▶️ Keep Playing</button>
+      <button class="btn ghost" onclick="go('home')">🏠 Home</button>
+    </div>
+  </div>
+
+  <!-- PARENT GATE -->
+  <div class="screen" id="s-gate">
+    <button class="btn ghost small close" onclick="go('home')">✕</button>
+    <div class="card" style="max-width:420px; text-align:center">
+      <h1 style="font-size:34px">Grown-Ups 🔒</h1>
+      <p class="sub" id="gateQ"></p>
+      <div class="prob" id="gateAns" style="min-height:80px"></div>
+      <div class="pinpad" id="pinpad"></div>
+    </div>
+  </div>
+
+  <!-- PARENT DASH -->
+  <div class="screen" id="s-parent">
+    <button class="btn ghost small close" onclick="go('home')">✕</button>
+    <div class="card">
+      <h1 style="font-size:32px; text-align:left" id="progTitle">Progress 📊</h1>
+      <div class="stats" id="parentStats"></div>
+      <p class="sub" style="margin:4px 0 8px">Which facts are mastered?</p>
+      <div class="mgrid" id="mgrid"></div>
+      <div class="legend">
+        <span><i style="background:#ff6b6b"></i>Needs work</span>
+        <span><i style="background:#ffce3a"></i>Getting there</span>
+        <span><i style="background:#25c26e"></i>Mastered</span>
+        <span><i style="background:#e6e2fb"></i>Not started</span>
+      </div>
+      <div class="nameEdit">
+        <input id="nameInput" type="text" maxlength="14" placeholder="Child's name" autocomplete="off" autocapitalize="words">
+        <button class="btn ghost small" id="saveNameBtn" onclick="saveName()">💾 Save name</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost small" onclick="toggleSound()" id="soundBtn">🔊 Sound: On</button>
+        <button class="btn ghost small" onclick="resetAll()">♻️ Reset progress</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============ STATE ============ */
+const KEY='dalaini_math_v1';
+const STICKERS=['🐶','🐱','🦁','🐯','🐨','🐼','🦊','🐸','🐵','🐷','🐮','🐰','🐢','🐙','🦄','🦖','🐬','🦩','🦉','🦋','🐝','🐳','🦕','🐧'];
+const STAGES=[[0,1,2,5,10],[3,4],[6,9],[7,8],[11,12]]; // factors unlocked over time
+const MSGS_GOOD=['Yes! 🎉','Superstar! ⭐','You nailed it! 💥','Brilliant! 🌟','Woohoo! 🚀','So smart! 🧠','Perfect! ✨','Math wizard! 🪄'];
+const MSGS_TRY=['Almost! Look at the picture 👀','Good try! Let\'s count it 🔢','No worries — let\'s learn it! 💛','Try again, you\'re close! 🌈'];
+
+let S=load();
+function fresh(){return {name:'grade4', stars:0, streak:0, bestStreak:0, answered:0, correct:0,
+  stickers:0, stage:0, sound:true, bestChallenge:0, facts:{}};}
+function load(){ try{const d=JSON.parse(localStorage.getItem(KEY)); return d&&d.facts?d:fresh();}catch(e){return fresh();} }
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+/* ============ HELPERS ============ */
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+function key(a,b){return a<=b?a+','+b:b+','+a;}
+function fact(a,b){const k=key(a,b); if(!S.facts[k]) S.facts[k]={box:0,seen:0,ok:0,no:0}; return S.facts[k];}
+function activeFactors(){let f=[]; for(let i=0;i<=S.stage;i++) f=f.concat(STAGES[i]); return f;}
+function activeFacts(){const F=activeFactors(); const out=[]; for(const a of F) for(const b of F){ if(a<=b) out.push([a,b]); } return out;}
+
+/* ============ NAV ============ */
+let screen='home';
+function go(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  $('s-'+name).classList.add('on');
+  $('hud').classList.toggle('hidden', name!=='play');
+  if(chTimer){ clearInterval(chTimer); chTimer=null; }
+  screen=name;
+  if(name==='home'){ $('homeMascot').textContent = STICKERS[Math.min(S.stickers,STICKERS.length-1)]||'🦊'; refreshHud(); }
+  if(name==='stickers') renderStickers();
+  if(name==='parent') renderParent();
+  if(name==='learnPick') renderTablePick();
+}
+function refreshHud(){ $('hudStars').textContent=S.stars; $('hudStreak').textContent=S.streak; }
+
+/* ============ SOUND ============ */
+let AC=null;
+function tone(freq,dur,type='sine',vol=.18){
+  if(!S.sound) return;
+  try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    const o=AC.createOscillator(), g=AC.createGain();
+    o.type=type; o.frequency.value=freq; o.connect(g); g.connect(AC.destination);
+    g.gain.setValueAtTime(vol,AC.currentTime); g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+dur);
+    o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+const sGood=()=>{tone(660,.12,'triangle');setTimeout(()=>tone(880,.14,'triangle'),110);setTimeout(()=>tone(1180,.18,'triangle'),230);};
+const sBad =()=>{tone(300,.18,'sine');setTimeout(()=>tone(230,.22,'sine'),120);};
+const sWin =()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle'),i*130));};
+
+/* ============ ARRAY VISUAL ============ */
+function buildArray(a,b,container){
+  container.innerHTML='';
+  const rows=Math.max(a,1), cols=Math.max(b,1);
+  // cap huge visuals gracefully
+  for(let r=0;r<rows;r++){
+    const rowEl=document.createElement('div'); rowEl.className='arow';
+    for(let c=0;c<cols;c++){
+      const d=document.createElement('div'); d.className='dot'+(r%2?' alt':'');
+      d.style.animationDelay=((r*cols+c)*0.012)+'s';
+      rowEl.appendChild(d);
+    }
+    container.appendChild(rowEl);
+  }
+}
+
+/* ============ PLAY ============ */
+let cur=null, locked=false;
+function chooseFact(){
+  const pool=activeFacts();
+  // weight: lower box + unseen => more likely
+  let total=0; const weights=pool.map(([a,b])=>{ const f=fact(a,b);
+    let w=Math.pow(6-f.box,2); if(f.seen===0) w+=8; if(f.no>f.ok) w+=4; total+=w; return w; });
+  let r=Math.random()*total;
+  for(let i=0;i<pool.length;i++){ r-=weights[i]; if(r<=0) return pool[i]; }
+  return pool[pool.length-1];
+}
+function makeChoices(ans,a,b){
+  const set=new Set([ans]);
+  const cand=[ans+1,ans-1,ans+2,ans-2,a*(b+1),a*(b-1),(a+1)*b,a+b,ans+a,ans-b].filter(x=>x>=0);
+  while(set.size<4 && cand.length){ set.add(cand.splice(rnd(cand.length),1)[0]); }
+  let g=ans+3; while(set.size<4){ set.add(g); g++; }
+  const arr=[...set].slice(0,4); // ensure ans present
+  if(!arr.includes(ans)) arr[0]=ans;
+  for(let i=arr.length-1;i>0;i--){const j=rnd(i+1);[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+function startPlay(){ go('play'); nextQ(); }
+function nextQ(){
+  locked=false;
+  const [a0,b0]=chooseFact();
+  const swap=Math.random()<.5; const a=swap?b0:a0, b=swap?a0:b0;
+  const ans=a*b;
+  cur={a,b,ans,base:[a0,b0]};
+  $('probText').innerHTML=`${a} <span class="q">×</span> ${b}`;
+  $('hintBox').classList.add('hidden'); $('hintBox').innerHTML='';
+  $('sayText').textContent = pick(['You\'ve got this! 💪','Take your time 🌟','Think it through 🧠','Ready? 🎯']);
+  const choices=makeChoices(ans,a,b);
+  const box=$('choices'); box.innerHTML='';
+  choices.forEach(c=>{
+    const btn=document.createElement('button'); btn.className='choice'; btn.textContent=c;
+    btn.onclick=()=>answer(btn,c);
+    box.appendChild(btn);
+  });
+  renderPips();
+}
+function renderPips(){
+  const p=$('pips'); p.innerHTML=''; const n=5, filled=S.streak%5===0&&S.streak>0?5:S.streak%5;
+  for(let i=0;i<n;i++){const d=document.createElement('div'); d.className='pip'+(i<filled?' on':''); p.appendChild(d);}
+}
+function answer(btn,val){
+  if(locked) return; locked=true;
+  const f=fact(cur.base[0],cur.base[1]); f.seen++; S.answered++;
+  if(val===cur.ans){
+    btn.classList.add('right'); sGood();
+    document.querySelectorAll('.choice').forEach(c=>{if(c!==btn)c.classList.add('dim');});
+    f.box=Math.min(5,f.box+1); f.ok++; S.correct++; S.streak++; S.stars++;
+    S.bestStreak=Math.max(S.bestStreak,S.streak);
+    $('sayText').textContent=pick(MSGS_GOOD);
+    burst(18);
+    checkRewards();
+    save(); refreshHud(); renderPips();
+    setTimeout(()=>{ if(screen==='play') nextQ(); }, 850);
+  }else{
+    btn.classList.add('wrong'); sBad();
+    f.box=Math.max(0,f.box-1); f.no++; S.streak=0;
+    // reveal correct
+    document.querySelectorAll('.choice').forEach(c=>{ if(c.textContent==String(cur.ans)) c.classList.add('right'); });
+    $('sayText').textContent=pick(MSGS_TRY);
+    showHint(true);
+    save(); refreshHud(); renderPips();
+    setTimeout(()=>{ if(screen==='play') nextQ(); }, 2600);
+  }
+}
+function checkRewards(){
+  // sticker every 10 stars
+  const earned=Math.floor(S.stars/10);
+  if(earned>S.stickers && S.stickers<STICKERS.length){
+    S.stickers=Math.min(earned,STICKERS.length); save();
+    setTimeout(()=>celebrate('sticker'),900); return;
+  }
+  // stage up when 80% of active facts mastered (box>=4)
+  const af=activeFacts(); const mastered=af.filter(([a,b])=>fact(a,b).box>=4).length;
+  if(af.length>=6 && mastered/af.length>=0.8 && S.stage<STAGES.length-1){
+    S.stage++; save(); setTimeout(()=>celebrate('level'),900);
+  }
+}
+function celebrate(kind){
+  bigBurst(); sWin();
+  if(kind==='sticker'){
+    $('celeIcon').textContent=STICKERS[S.stickers-1];
+    $('celeTitle').textContent='New Zoo Friend!';
+    $('celeMsg').textContent=`You earned ${STICKERS[S.stickers-1]} for your Sticker Zoo! ${S.stickers} of ${STICKERS.length} collected.`;
+  }else{
+    const names=['Warm-Up','Table Explorer','Number Ninja','Math Master','Times-Table Champion'];
+    $('celeIcon').textContent='🏅';
+    $('celeTitle').textContent='Level Up!';
+    $('celeMsg').textContent=`New tables unlocked — you're now a ${names[Math.min(S.stage,names.length-1)]}!`;
+  }
+  go('celebrate');
+}
+
+/* ============ TIME CHALLENGE ============ */
+const CH_SECONDS=60;
+let chTimer=null, chScore=0, chTime=0, chCur=null, chLocked=false;
+function startChallenge(){
+  chScore=0; chTime=CH_SECONDS; chLocked=false;
+  go('challenge');
+  updateChud(); nextChallengeQ();
+  chTimer=setInterval(()=>{
+    chTime-=0.1;
+    if(chTime<=0){ chTime=0; updateChud(); endChallenge(); return; }
+    updateChud();
+  },100);
+}
+function updateChud(){
+  $('chTime').textContent=Math.ceil(chTime);
+  $('chScore').textContent=chScore;
+  const bar=$('chBar'); bar.style.width=Math.max(0,chTime/CH_SECONDS*100)+'%';
+  bar.style.background = chTime<=7 ? '#ff6b6b' : (chTime<=15 ? '#ffbe2e' : '#25c26e');
+}
+function nextChallengeQ(){
+  chLocked=false;
+  const [a0,b0]=chooseFact();
+  const swap=Math.random()<.5; const a=swap?b0:a0, b=swap?a0:b0;
+  chCur={a,b,ans:a*b,base:[a0,b0]};
+  $('cProb').innerHTML=`${a} <span class="q">×</span> ${b}`;
+  $('cSay').textContent='';
+  const box=$('cChoices'); box.innerHTML='';
+  makeChoices(a*b,a,b).forEach(c=>{
+    const btn=document.createElement('button'); btn.className='choice'; btn.textContent=c;
+    btn.onclick=()=>challengeAnswer(btn,c); box.appendChild(btn);
+  });
+}
+function challengeAnswer(btn,val){
+  if(chLocked||chTime<=0) return; chLocked=true;
+  const f=fact(chCur.base[0],chCur.base[1]); f.seen++; S.answered++;
+  if(val===chCur.ans){
+    btn.classList.add('right'); sGood();
+    document.querySelectorAll('#cChoices .choice').forEach(c=>{if(c!==btn)c.classList.add('dim');});
+    f.box=Math.min(5,f.box+1); f.ok++; S.correct++; chScore++; burst(10); updateChud();
+    setTimeout(()=>{ if(screen==='challenge'&&chTime>0) nextChallengeQ(); },360);
+  }else{
+    btn.classList.add('wrong'); sBad();
+    f.box=Math.max(0,f.box-1); f.no++;
+    document.querySelectorAll('#cChoices .choice').forEach(c=>{ if(c.textContent==String(chCur.ans)) c.classList.add('right'); });
+    setTimeout(()=>{ if(screen==='challenge'&&chTime>0) nextChallengeQ(); },820);
+  }
+  save();
+}
+function endChallenge(){
+  if(chTimer){ clearInterval(chTimer); chTimer=null; }
+  chLocked=true;
+  S.stars+=chScore;
+  const prevBest=S.bestChallenge||0; const isBest=chScore>prevBest && chScore>0;
+  if(chScore>prevBest) S.bestChallenge=chScore;
+  const before=S.stickers, earned=Math.floor(S.stars/10);
+  if(earned>S.stickers) S.stickers=Math.min(earned,STICKERS.length);
+  const gained=S.stickers-before;
+  save(); refreshHud(); bigBurst(); sWin();
+  $('chIcon').textContent = isBest?'🏆':'🏁';
+  $('chTitle').textContent = isBest?'New Record!':'Time\'s Up!';
+  let msg=`You answered <b style="color:var(--accent2)">${chScore}</b> in ${CH_SECONDS} seconds! ⭐ +${chScore} stars<br>Best score: ${S.bestChallenge}`;
+  if(gained>0) msg+=`<br>🎁 You unlocked ${gained} new zoo friend${gained>1?'s':''}!`;
+  $('chMsg').innerHTML=msg;
+  go('chdone');
+}
+
+/* hint / picture */
+function toggleHint(){ const h=$('hintBox'); if(h.classList.contains('hidden')) showHint(false); else {h.classList.add('hidden'); h.innerHTML='';} }
+function showHint(force){
+  const h=$('hintBox'); h.classList.remove('hidden'); h.innerHTML='';
+  const wrap=document.createElement('div'); wrap.className='array';
+  buildArray(cur.a,cur.b,wrap); h.appendChild(wrap);
+  const add=document.createElement('div'); add.className='addline';
+  const parts=Array(cur.a).fill(cur.b).join(' + ');
+  add.innerHTML=`${cur.a} rows of ${cur.b} &nbsp;=&nbsp; ${parts} = <b style="color:var(--accent2)">${cur.ans}</b>`;
+  h.appendChild(add);
+}
+
+/* ============ LEARN ============ */
+let learnTable=2, learnN=1;
+function renderTablePick(){
+  const g=$('tablePick'); g.innerHTML='';
+  for(let i=1;i<=12;i++){ const b=document.createElement('button'); b.className='tbtn'; b.textContent=i;
+    b.onclick=()=>{learnTable=i; learnN=1; go('learn'); drawLearn();}; g.appendChild(b); }
+}
+function drawLearn(){
+  const a=learnN,b=learnTable, ans=a*b;
+  $('learnProb').innerHTML=`${a} <span class="q" style="color:var(--accent2)">×</span> ${b} = ${ans}`;
+  buildArray(a,b,$('learnArray'));
+  const parts=Array(a).fill(b).join(' + ');
+  $('learnAdd').innerHTML=`${a} groups of ${b}<br>${parts} = <b style="color:var(--accent2)">${ans}</b>`;
+  tone(400+ans*8,.12,'triangle');
+}
+function learnStep(d){ learnN=Math.min(12,Math.max(1,learnN+d)); drawLearn(); }
+
+/* ============ STICKERS ============ */
+function renderStickers(){
+  $('stickerSub').textContent=`${S.stickers} of ${STICKERS.length} friends collected — earn one every 10 ⭐`;
+  const g=$('stickerGrid'); g.innerHTML='';
+  STICKERS.forEach((s,i)=>{ const d=document.createElement('div');
+    d.className='sticker'+(i<S.stickers?'':' locked'); d.textContent=i<S.stickers?s:'❔'; g.appendChild(d); });
+}
+
+/* ============ PARENT ============ */
+let gateAnswer=0, gateTyped='';
+function parentGate(){
+  const a=6+rnd(6), b=3+rnd(6); gateAnswer=a*b; gateTyped='';
+  $('gateQ').textContent=`Grown-up check: what is ${a} × ${b}?`;
+  $('gateAns').textContent='?';
+  const pad=$('pinpad'); pad.innerHTML='';
+  ['1','2','3','4','5','6','7','8','9','⌫','0','OK'].forEach(k=>{
+    const btn=document.createElement('button'); btn.className='btn ghost'; btn.textContent=k; btn.style.padding='16px';
+    btn.onclick=()=>gateKey(k); pad.appendChild(btn);
+  });
+  go('gate');
+}
+function gateKey(k){
+  if(k==='⌫') gateTyped=gateTyped.slice(0,-1);
+  else if(k==='OK'){ if(parseInt(gateTyped)===gateAnswer) go('parent'); else {gateTyped=''; $('gateAns').textContent='❌ try again';} return; }
+  else if(gateTyped.length<4) gateTyped+=k;
+  $('gateAns').textContent=gateTyped||'?';
+}
+function renderParent(){
+  $('progTitle').textContent=S.name+"'s Progress 📊";
+  const acc=S.answered?Math.round(S.correct/S.answered*100):0;
+  let mastered=0; for(let a=0;a<=12;a++)for(let b=a;b<=12;b++){ if(S.facts[key(a,b)]&&S.facts[key(a,b)].box>=4) mastered++; }
+  $('parentStats').innerHTML=`
+    <div class="stat"><b>${S.answered}</b><span>questions answered</span></div>
+    <div class="stat"><b>${acc}%</b><span>accuracy</span></div>
+    <div class="stat"><b>${mastered}</b><span>facts mastered</span></div>
+    <div class="stat"><b>${S.bestStreak}</b><span>best streak 🔥</span></div>`;
+  const g=$('mgrid'); g.innerHTML='';
+  const head=document.createElement('div'); head.className='mcell h'; head.textContent='×'; g.appendChild(head);
+  for(let b=1;b<=12;b++){const h=document.createElement('div');h.className='mcell h';h.textContent=b;g.appendChild(h);}
+  for(let a=1;a<=12;a++){
+    const rh=document.createElement('div'); rh.className='mcell h'; rh.textContent=a; g.appendChild(rh);
+    for(let b=1;b<=12;b++){
+      const f=S.facts[key(a,b)]; const c=document.createElement('div'); c.className='mcell';
+      let col='#e6e2fb'; if(f){ if(f.box>=4)col='#25c26e'; else if(f.box>=2)col='#ffce3a'; else if(f.seen>0)col='#ff6b6b'; }
+      c.style.background=col; c.textContent=a*b; g.appendChild(c);
+    }
+  }
+  $('soundBtn').textContent='🔊 Sound: '+(S.sound?'On':'Off');
+  $('nameInput').value=S.name;
+}
+function saveName(){
+  const v=$('nameInput').value.trim();
+  if(!v) return;
+  S.name=v; save();
+  $('hello').textContent='Hi '+v+'!';
+  const b=$('saveNameBtn'); b.textContent='Saved ✓';
+  setTimeout(()=>{ b.textContent='💾 Save name'; }, 1500);
+}
+function askName(){ $('nameInput2').value=(S.name==='grade4'?'':S.name); go('name'); setTimeout(()=>{ try{$('nameInput2').focus();}catch(e){} },80); }
+function saveNameOnboard(){ const v=$('nameInput2').value.trim(); if(v){ S.name=v; save(); } $('hello').textContent='Hi '+S.name+'!'; go('home'); }
+function toggleSound(){ S.sound=!S.sound; save(); $('soundBtn').textContent='🔊 Sound: '+(S.sound?'On':'Off'); if(S.sound) tone(700,.15,'triangle'); }
+function resetAll(){ if(confirm('Reset all progress? This cannot be undone.')){ S=fresh(); save(); renderParent(); } }
+
+/* ============ CONFETTI ============ */
+const cv=$('fx'), ctx=cv.getContext('2d'); let parts=[];
+function fit(){ cv.width=innerWidth; cv.height=innerHeight; } fit(); addEventListener('resize',fit);
+const COLORS=['#ffce3a','#ff5ea8','#6a5cff','#25c26e','#59d6ff','#ff8f5e'];
+function burst(n){ for(let i=0;i<n;i++) parts.push({x:cv.width/2,y:cv.height*0.42,vx:(Math.random()-.5)*9,vy:-Math.random()*11-4,g:.35,c:pick(COLORS),s:6+Math.random()*8,life:60,rot:Math.random()*6}); }
+function bigBurst(){ for(let i=0;i<120;i++) parts.push({x:Math.random()*cv.width,y:-20,vx:(Math.random()-.5)*5,vy:Math.random()*4+2,g:.18,c:pick(COLORS),s:7+Math.random()*10,life:140,rot:Math.random()*6}); }
+function loop(){ ctx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(p=>p.life>0);
+  parts.forEach(p=>{ p.vy+=p.g; p.x+=p.vx; p.y+=p.vy; p.life--; p.rot+=.2;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle=p.c; ctx.globalAlpha=Math.min(1,p.life/30);
+    ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6); ctx.restore(); });
+  requestAnimationFrame(loop);
+} loop();
+
+/* ============ INIT ============ */
+$('hello').textContent='Hi '+S.name+'!';
+if(S.name==='grade4') askName(); else go('home');
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+
+/* ---- Fullscreen (kiosk-ish): grab fullscreen on any tap, re-grab if she leaves it ---- */
+function isFull(){ return document.fullscreenElement||document.webkitFullscreenElement||document.msFullscreenElement; }
+function goFull(){
+  if(isFull()) return;
+  const el=document.documentElement;
+  const r=el.requestFullscreen||el.webkitRequestFullscreen||el.msRequestFullscreen;
+  if(r){ try{ const p=r.call(el); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
+}
+document.addEventListener('click', goFull, true);
+document.addEventListener('touchend', goFull, true);
+
+/* ---- Service worker: makes it installable + work offline after first load ---- */
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
